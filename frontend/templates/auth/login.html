@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Login — AttendAI{% endblock %}
+{% block body_class %}login-page{% endblock %}
+
+{% block content %}
+<div class="login-wrapper">
+  <div class="login-left">
+    <div class="login-brand">
+      <span class="login-icon">⬡</span>
+      <h1>AttendAI</h1>
+      <p>Smart Attendance System</p>
+    </div>
+    <div class="login-features">
+      <div class="feat-item"><span>🧠</span> CNN Face Recognition</div>
+      <div class="feat-item"><span>⏱</span> Slot-Based Tracking</div>
+      <div class="feat-item"><span>📲</span> WhatsApp Alerts</div>
+      <div class="feat-item"><span>📊</span> Live Dashboard</div>
+    </div>
+    <div class="login-grid-bg"></div>
+  </div>
+
+  <div class="login-right">
+    <div class="login-card">
+      <h2>Welcome Back</h2>
+      <p class="login-sub">Sign in to continue</p>
+
+      <div class="role-tabs">
+        <button type="button" class="role-tab active" onclick="switchRole('admin', this)">🛡 Admin</button>
+        <button type="button" class="role-tab" onclick="switchRole('student', this)">🎓 Student</button>
+      </div>
+
+      <form method="POST" action="{{ url_for('auth.login') }}" class="login-form">
+        <input type="hidden" name="role" id="roleInput" value="admin"/>
+
+        <div class="form-group">
+          <label>Email Address</label>
+          <input type="email" name="email" required placeholder="you@college.edu"
+                 value="{{ request.form.get('email', '') }}"/>
+        </div>
+
+        <div class="form-group">
+          <label>Password</label>
+          <div class="input-pw">
+            <input type="password" name="password" id="pwInput" required placeholder="••••••••"/>
+            <button type="button" class="pw-toggle" onclick="togglePw()">👁</button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-login">Sign In →</button>
+      </form>
+
+      <div id="adminHint" class="login-hint">
+        Default admin: <code>admin@college.edu</code> / <code>Admin@1234</code>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function switchRole(role, el) {
+  document.querySelectorAll('.role-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('roleInput').value = role;
+  document.getElementById('adminHint').style.display = role === 'admin' ? 'block' : 'none';
+}
+function togglePw() {
+  const i = document.getElementById('pwInput');
+  i.type = i.type === 'password' ? 'text' : 'password';
+}
+</script>
+{% endblock %}

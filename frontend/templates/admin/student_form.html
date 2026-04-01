@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}{% if action == 'add' %}Register Student{% else %}Edit Student{% endif %} — AttendAI{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">{% if action == 'add' %}Register New Student{% else %}Edit Student{% endif %}</h1>
+    <p class="page-sub">{% if action == 'add' %}Fill in details and upload a clear face photo{% else %}Update student information{% endif %}</p>
+  </div>
+  <a href="{{ url_for('admin.students') }}" class="btn">← Back to Students</a>
+</div>
+
+<div class="form-card">
+  <form method="POST" enctype="multipart/form-data" class="student-form">
+
+    <div class="form-row">
+      <!-- Photo Upload -->
+      <div class="form-col-left">
+        <div class="photo-upload-area" id="photoArea">
+          {% if action == 'edit' and student.photo_path %}
+          <img src="{{ url_for('static', filename=student.photo_path) }}" class="photo-preview" id="photoPreview"/>
+          {% else %}
+          <div class="photo-placeholder" id="photoPlaceholder">
+            <span class="photo-icon">📷</span>
+            <p>Click to upload student photo</p>
+            <small>JPG, PNG — clear frontal face required for CNN</small>
+          </div>
+          <img class="photo-preview hidden" id="photoPreview"/>
+          {% endif %}
+          <input type="file" name="photo" id="photoInput" accept="image/*" class="photo-input" onchange="previewPhoto(this)"/>
+        </div>
+        <label class="btn btn-sm" for="photoInput" style="margin-top:10px;display:block;text-align:center;cursor:pointer">
+          {% if action == 'edit' %}Change Photo{% else %}Select Photo{% endif %}
+        </label>
+        <p class="form-hint">⚠ Upload a clear, well-lit frontal face photo for accurate CNN recognition.</p>
+      </div>
+
+      <!-- Student Details -->
+      <div class="form-col-right">
+        <div class="form-section-title">Student Information</div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label">Roll Number <span class="required">*</span></label>
+            <input type="text" name="roll_no" class="form-input" placeholder="e.g. 22BD1A0501"
+              value="{{ student.roll_no if action == 'edit' else '' }}"
+              {% if action == 'edit' %}readonly{% endif %} required/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Full Name <span class="required">*</span></label>
+            <input type="text" name="full_name" class="form-input" placeholder="Student full name"
+              value="{{ student.full_name if action == 'edit' else '' }}" required/>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Class <span class="required">*</span></label>
+          <input type="text" name="class_name" class="form-input" placeholder="e.g. CSE - A (III Year)"
+            value="{{ student.class_name if action == 'edit' else '' }}" required/>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label">Student Mobile <span class="required">*</span></label>
+            <input type="tel" name="student_mobile" class="form-input" placeholder="10-digit mobile"
+              value="{{ student.student_mobile if action == 'edit' else '' }}"
+              pattern="[0-9]{10}" maxlength="10" required/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Father Mobile <span class="required">*</span> <small>(WhatsApp alerts)</small></label>
+            <input type="tel" name="father_mobile" class="form-input" placeholder="10-digit mobile"
+              value="{{ student.father_mobile if action == 'edit' else '' }}"
+              pattern="[0-9]{10}" maxlength="10" required/>
+          </div>
+        </div>
+
+        {% if action == 'add' %}
+        <div class="form-divider">Student Login Credentials (optional)</div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label">Login Email</label>
+            <input type="email" name="email" class="form-input" placeholder="student@email.com"
+              value="{{ student.email if action == 'edit' else '' }}"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Password</label>
+            <input type="password" name="password" class="form-input" placeholder="Set login password"/>
+          </div>
+        </div>
+        {% else %}
+        <div class="form-group">
+          <label class="form-label">Login Email</label>
+          <input type="email" name="email" class="form-input" value="{{ student.email or '' }}"/>
+        </div>
+        {% endif %}
+
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary btn-lg">
+        {% if action == 'add' %}✓ Register Student{% else %}✓ Save Changes{% endif %}
+      </button>
+      <a href="{{ url_for('admin.students') }}" class="btn btn-lg">Cancel</a>
+    </div>
+
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function previewPhoto(input) {
+  if (input.files && input.files[0]) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const preview = document.getElementById('photoPreview');
+      const placeholder = document.getElementById('photoPlaceholder');
+      preview.src = e.target.result;
+      preview.classList.remove('hidden');
+      if (placeholder) placeholder.style.display = 'none';
+    };
+    reader.readAsDataURL(input.files[0]);
+  }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Live Scanner — AttendAI{% endblock %}
+
+{% block head %}
+<style>
+.scanner-page { background: #0a0a0f; min-height: 100vh; color: #e0e0ff; }
+</style>
+{% endblock %}
+
+{% block body_class %}scanner-page{% endblock %}
+
+{% block content %}
+<div class="scanner-layout">
+
+  <!-- Left: Video Feed -->
+  <div class="scanner-main">
+    <div class="scanner-header">
+      <h1 class="scanner-title">⬡ Live Face Scanner</h1>
+      <div class="scanner-meta">
+        <span id="slotBadge" class="slot-badge-live">
+          {% if current_slot %}SLOT {{ current_slot.number }} — {{ current_slot.label }}{% else %}No Active Slot{% endif %}
+        </span>
+        <span class="scanner-date">{{ now_ist if now_ist else '' }}</span>
+      </div>
+    </div>
+
+    <div class="video-container">
+      <video id="videoFeed" autoplay muted playsinline class="video-feed"></video>
+      <canvas id="overlayCanvas" class="overlay-canvas"></canvas>
+      <div class="scan-line" id="scanLine"></div>
+      <div class="video-hud">
+        <span class="hud-item">🎥 LIVE</span>
+        <span class="hud-item" id="hudFaces">Faces: 0</span>
+        <span class="hud-item" id="hudCapture">Cap: 0/4</span>
+      </div>
+    </div>
+
+    <div class="scanner-controls">
+      <button id="btnStart" class="ctrl-btn ctrl-green" onclick="startScanner()">▶ Start Scanner</button>
+      <button id="btnPause" class="ctrl-btn ctrl-yellow hidden" onclick="pauseScanner()">⏸ Pause</button>
+      <button id="btnStop" class="ctrl-btn ctrl-red hidden" onclick="stopScanner()">⏹ Stop & Finalize</button>
+
+      <div class="slot-selector">
+        <label>Slot:</label>
+        <select id="slotSelect" class="slot-select">
+          {% for slot in slots %}
+          <option value="{{ slot.number }}"
+            {% if current_slot and current_slot.number == slot.number %}selected{% endif %}>
+            S{{ slot.number }} — {{ slot.label }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="capture-selector">
+        <label>Capture:</label>
+        <select id="captureSelect" class="slot-select">
+          <option value="1">1st (0 min)</option>
+          <option value="2">2nd (15 min)</option>
+          <option value="3">3rd (30 min)</option>
+          <option value="4">4th (45 min)</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right: Detection Log + Status -->
+  <div class="scanner-sidebar">
+    <div class="sidebar-section">
+      <h3 class="sidebar-title">Slot Status</h3>
+      <div class="slot-stats" id="slotStats">
+        <div class="slot-stat"><span class="ss-val" id="ssPresent">0</span><span class="ss-label">Present</span></div>
+        <div class="slot-stat"><span class="ss-val" id="ssAbsent">—</span><span class="ss-label">Absent</span></div>
+        <div class="slot-stat"><span class="ss-val" id="ssTotal">0</span><span class="ss-label">Total</span></div>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <h3 class="sidebar-title">Detection Log</h3>
+      <div class="detection-log" id="detectionLog">
+        <p class="log-empty">Start the scanner to begin detection…</p>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <h3 class="sidebar-title">Attendance Summary</h3>
+      <div class="attendance-list" id="attendanceList">
+        <p class="log-empty">No detections yet</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+<script src="{{ url_for('static', filename='js/scanner.js') }}"></script>
+{% endblock %}

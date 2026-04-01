@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Report — AttendAI{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Attendance Report</h1>
+    <p class="page-sub">{{ from_date.strftime('%d %b %Y') }} — {{ to_date.strftime('%d %b %Y') }}</p>
+  </div>
+  <button onclick="exportCSV()" class="btn btn-primary">⬇ Export CSV</button>
+</div>
+
+<!-- Filters -->
+<div class="filter-bar">
+  <form method="GET" class="filter-form">
+    <div class="form-group">
+      <label class="form-label">From Date</label>
+      <input type="date" name="from_date" class="form-input" value="{{ from_date }}"/>
+    </div>
+    <div class="form-group">
+      <label class="form-label">To Date</label>
+      <input type="date" name="to_date" class="form-input" value="{{ to_date }}"/>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Class</label>
+      <select name="class_name" class="form-input">
+        <option value="">All Classes</option>
+        {% for c in classes %}
+        <option value="{{ c }}" {% if c == selected_class %}selected{% endif %}>{{ c }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="btn btn-primary">Apply</button>
+  </form>
+</div>
+
+<div class="section-card">
+  <div class="table-wrap">
+    <table class="data-table" id="reportTable">
+      <thead>
+        <tr>
+          <th>Roll No</th>
+          <th>Name</th>
+          <th>Class</th>
+          <th>Present Slots</th>
+          <th>Total Slots</th>
+          <th>Attendance %</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for student in students %}
+        {% set m = matrix.get(student.id, {}) %}
+        {% set pct = m.get('pct', 0) %}
+        <tr>
+          <td><code class="roll-no">{{ student.roll_no }}</code></td>
+          <td>{{ student.full_name }}</td>
+          <td><span class="class-badge">{{ student.class_name }}</span></td>
+          <td>{{ m.get('present', 0) }}</td>
+          <td>{{ m.get('total', 0) }}</td>
+          <td>
+            <div class="pct-bar-wrap">
+              <div class="pct-bar" style="width: {{ pct }}%;
+                background: {% if pct >= 75 %}#22c55e{% elif pct >= 50 %}#f59e0b{% else %}#ef4444{% endif %}">
+              </div>
+              <span class="pct-text">{{ pct }}%</span>
+            </div>
+          </td>
+          <td>
+            {% if pct >= 75 %}
+            <span class="badge badge-green">Good</span>
+            {% elif pct >= 50 %}
+            <span class="badge badge-yellow">Warning</span>
+            {% else %}
+            <span class="badge badge-red">Low</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="empty-row">No data for this period.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function exportCSV() {
+  const rows = [['Roll No','Name','Class','Present','Total','Percentage']];
+  document.querySelectorAll('#reportTable tbody tr').forEach(tr => {
+    const cells = [...tr.querySelectorAll('td')];
+    if (cells.length > 1) {
+      rows.push([
+        cells[0].textContent.trim(),
+        cells[1].textContent.trim(),
+        cells[2].textContent.trim(),
+        cells[3].textContent.trim(),
+        cells[4].textContent.trim(),
+        cells[5].querySelector('.pct-text')?.textContent.trim() || ''
+      ]);
+    }
+  });
+  const csv = rows.map(r => r.join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+  a.download = 'attendance_report.csv';
+  a.click();
+}
+</script>
+{% endblock %}

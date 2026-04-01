@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Attendance — AttendAI{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Attendance Records</h1>
+    <p class="page-sub">View and manually override attendance</p>
+  </div>
+  <a href="{{ url_for('attendance.report') }}" class="btn">📋 Reports</a>
+</div>
+
+<!-- Filters -->
+<div class="filter-bar">
+  <form method="GET" class="filter-form">
+    <div class="form-group">
+      <label class="form-label">Date</label>
+      <input type="date" name="date" class="form-input" value="{{ selected_date }}" onchange="this.form.submit()"/>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Class</label>
+      <select name="class_name" class="form-input" onchange="this.form.submit()">
+        <option value="">All Classes</option>
+        {% for c in classes %}
+        <option value="{{ c }}" {% if c == selected_class %}selected{% endif %}>{{ c }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Slot</label>
+      <select name="slot" class="form-input" onchange="this.form.submit()">
+        <option value="">All Slots</option>
+        {% for slot in slots %}
+        <option value="{{ slot.number }}" {% if selected_slot == slot.number %}selected{% endif %}>
+          S{{ slot.number }} — {{ slot.label }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+  </form>
+</div>
+
+<div class="section-card">
+  <div class="table-wrap">
+    <table class="data-table attendance-table">
+      <thead>
+        <tr>
+          <th>Roll No</th>
+          <th>Name</th>
+          <th>Class</th>
+          {% for slot in slots %}
+          <th class="slot-th">S{{ slot.number }}<br/><small>{{ slot.label }}</small></th>
+          {% endfor %}
+          <th>Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for student in students %}
+        <tr>
+          <td><code class="roll-no">{{ student.roll_no }}</code></td>
+          <td>{{ student.full_name }}</td>
+          <td><span class="class-badge">{{ student.class_name }}</span></td>
+          {% set present_count = namespace(val=0) %}
+          {% for slot in slots %}
+          {% set rec = records.get((student.id, slot.number)) %}
+          {% set status = rec.status if rec else 'absent' %}
+          {% if status == 'present' %}{% set present_count.val = present_count.val + 1 %}{% endif %}
+          <td>
+            <button class="att-btn att-{{ status }}
+              {% if rec and rec.manually_overridden %}att-manual{% endif %}"
+              onclick="toggleAttendance({{ student.id }}, {{ slot.number }}, '{{ selected_date }}', this)"
+              title="{% if rec and rec.manually_overridden %}Manually overridden{% endif %}">
+              {% if status == 'present' %}✓{% else %}✕{% endif %}
+            </button>
+          </td>
+          {% endfor %}
+          <td>
+            <span class="pct-badge {% if present_count.val >= 4 %}pct-good{% elif present_count.val >= 2 %}pct-ok{% else %}pct-bad{% endif %}">
+              {{ present_count.val }}/{{ slots|length }}
+            </span>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="{{ slots|length + 4 }}" class="empty-row">No students found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function toggleAttendance(studentId, slotNum, dateStr, btn) {
+  const res = await fetch('/admin/attendance/toggle', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ student_id: studentId, slot_number: slotNum, date: dateStr })
+  });
+  const data = await res.json();
+  btn.className = `att-btn att-${data.status} att-manual`;
+  btn.textContent = data.status === 'present' ? '✓' : '✕';
+}
+</script>
+{% endblock %}

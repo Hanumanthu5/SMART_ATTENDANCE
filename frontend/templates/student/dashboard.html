@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}My Attendance — AttendAI{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">My Attendance</h1>
+    <p class="page-sub">{{ student.full_name }} — {{ student.roll_no }}</p>
+  </div>
+  <span class="class-badge class-badge-lg">{{ student.class_name }}</span>
+</div>
+
+<!-- Stats -->
+<div class="stats-grid stats-grid-3">
+  <div class="stat-card stat-blue">
+    <div class="stat-icon">📅</div>
+    <div class="stat-body">
+      <div class="stat-value">{{ present_slots }}</div>
+      <div class="stat-label">Slots Present (30 days)</div>
+    </div>
+  </div>
+  <div class="stat-card stat-red">
+    <div class="stat-icon">❌</div>
+    <div class="stat-body">
+      <div class="stat-value">{{ total_slots - present_slots }}</div>
+      <div class="stat-label">Slots Absent</div>
+    </div>
+  </div>
+  <div class="stat-card {% if attendance_pct >= 75 %}stat-green{% elif attendance_pct >= 50 %}stat-yellow{% else %}stat-red{% endif %}">
+    <div class="stat-icon">📊</div>
+    <div class="stat-body">
+      <div class="stat-value">{{ attendance_pct }}%</div>
+      <div class="stat-label">Attendance Rate</div>
+    </div>
+  </div>
+</div>
+
+<!-- Today's slots -->
+<div class="section-card">
+  <h2 class="section-title">Today's Slots — {{ today.strftime('%d %b %Y') }}</h2>
+  <div class="today-slots">
+    {% for slot in slots %}
+    {% set today_rec = today_records | selectattr('slot_number', 'equalto', slot.number) | list %}
+    {% set status = today_rec[0].status if today_rec else 'not_taken' %}
+    <div class="today-slot today-slot-{{ status }}">
+      <div class="ts-num">S{{ slot.number }}</div>
+      <div class="ts-time">{{ slot.label }}</div>
+      <div class="ts-status">
+        {% if status == 'present' %}✓ Present
+        {% elif status == 'absent' %}✕ Absent
+        {% else %}— Pending{% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Recent Records -->
+<div class="section-card">
+  <h2 class="section-title">Recent Attendance (30 days)</h2>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th>Date</th><th>Slot</th><th>Time</th><th>Status</th><th>Detections</th></tr>
+      </thead>
+      <tbody>
+        {% for rec in records %}
+        <tr>
+          <td>{{ rec.date.strftime('%d %b %Y') }}</td>
+          <td>Slot {{ rec.slot_number }}</td>
+          <td><small>{{ rec.slot_label }}</small></td>
+          <td>
+            <span class="badge {% if rec.status == 'present' %}badge-green{% else %}badge-red{% endif %}">
+              {{ rec.status|upper }}
+            </span>
+          </td>
+          <td>
+            {% if rec.detection_count %}
+            <span class="detection-count">{{ rec.detection_count }}/4 captures</span>
+            {% else %}—{% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="empty-row">No records in the last 30 days.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

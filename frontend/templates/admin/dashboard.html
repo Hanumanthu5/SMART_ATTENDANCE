@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — AttendAI{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Dashboard</h1>
+    <p class="page-sub">{{ today.strftime('%A, %d %B %Y') }}</p>
+  </div>
+  <a href="{{ url_for('scanner.live') }}" class="btn btn-primary pulse-btn">
+    <span class="live-dot"></span> Start Live Scanner
+  </a>
+</div>
+
+<!-- Stats Cards -->
+<div class="stats-grid">
+  <div class="stat-card stat-blue">
+    <div class="stat-icon">👥</div>
+    <div class="stat-body">
+      <div class="stat-value" id="statTotal">{{ total_students }}</div>
+      <div class="stat-label">Total Students</div>
+    </div>
+  </div>
+  <div class="stat-card stat-green">
+    <div class="stat-icon">✅</div>
+    <div class="stat-body">
+      <div class="stat-value" id="statPresent">{{ present_today }}</div>
+      <div class="stat-label">Present Today</div>
+    </div>
+  </div>
+  <div class="stat-card stat-red">
+    <div class="stat-icon">❌</div>
+    <div class="stat-body">
+      <div class="stat-value" id="statAbsent">{{ absent_today }}</div>
+      <div class="stat-label">Absent Today</div>
+    </div>
+  </div>
+  <div class="stat-card stat-yellow">
+    <div class="stat-icon">📊</div>
+    <div class="stat-body">
+      <div class="stat-value" id="statPct">{{ attendance_pct }}%</div>
+      <div class="stat-label">Attendance Rate</div>
+    </div>
+  </div>
+</div>
+
+<!-- Slot Timeline -->
+<div class="section-card">
+  <h2 class="section-title">Today's Slots</h2>
+  <div class="slot-timeline">
+    {% for slot in slots %}
+    {% set is_current = current_slot and current_slot.number == slot.number %}
+    <div class="slot-item {% if is_current %}slot-active{% endif %}">
+      <div class="slot-num">S{{ slot.number }}</div>
+      <div class="slot-info">
+        <div class="slot-label">{{ slot.label }}</div>
+        {% if is_current %}<span class="slot-badge">LIVE NOW</span>{% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Quick student table -->
+<div class="section-card">
+  <div class="section-header">
+    <h2 class="section-title">Students ({{ students|length }})</h2>
+    <a href="{{ url_for('admin.add_student') }}" class="btn btn-sm btn-primary">+ Add Student</a>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Photo</th><th>Roll No</th><th>Name</th><th>Class</th><th>Face</th><th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in students[:10] %}
+        <tr>
+          <td>
+            {% if s.photo_path %}
+            <img src="{{ url_for('static', filename=s.photo_path) }}" class="student-thumb"/>
+            {% else %}
+            <div class="student-thumb-placeholder">?</div>
+            {% endif %}
+          </td>
+          <td><code class="roll-no">{{ s.roll_no }}</code></td>
+          <td>{{ s.full_name }}</td>
+          <td><span class="class-badge">{{ s.class_name }}</span></td>
+          <td>
+            {% if s.face_encoding %}
+            <span class="badge badge-green">✓ Enrolled</span>
+            {% else %}
+            <span class="badge badge-red">✗ Missing</span>
+            {% endif %}
+          </td>
+          <td>
+            <a href="{{ url_for('admin.edit_student', student_id=s.id) }}" class="btn btn-xs">Edit</a>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="empty-row">No students registered yet. <a href="{{ url_for('admin.add_student') }}">Add one →</a></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if students|length > 10 %}
+  <div class="table-footer">
+    <a href="{{ url_for('admin.students') }}" class="btn btn-sm">View all {{ students|length }} students →</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Auto-refresh stats every 30s
+setInterval(async () => {
+  const r = await fetch('/admin/api/stats');
+  const d = await r.json();
+  document.getElementById('statTotal').textContent = d.total;
+  document.getElementById('statPresent').textContent = d.present;
+  document.getElementById('statAbsent').textContent = d.absent;
+  document.getElementById('statPct').textContent = d.pct + '%';
+}, 30000);
+</script>
+{% endblock %}

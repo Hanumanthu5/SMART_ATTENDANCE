@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Students — AttendAI{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Student Management</h1>
+    <p class="page-sub">Register, edit and manage enrolled students</p>
+  </div>
+  <a href="{{ url_for('admin.add_student') }}" class="btn btn-primary">+ Register Student</a>
+</div>
+
+<!-- Search -->
+<div class="search-bar">
+  <form method="GET">
+    <div class="input-wrap">
+      <span class="input-icon">🔍</span>
+      <input type="text" name="q" value="{{ q }}" class="form-input" placeholder="Search by name, roll no, class…"/>
+      <button type="submit" class="btn btn-sm btn-primary" style="margin-left:8px">Search</button>
+      {% if q %}<a href="{{ url_for('admin.students') }}" class="btn btn-sm" style="margin-left:4px">Clear</a>{% endif %}
+    </div>
+  </form>
+</div>
+
+<div class="section-card">
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Photo</th><th>Roll No</th><th>Full Name</th><th>Class</th>
+          <th>Student Mobile</th><th>Father Mobile</th><th>Face</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in students %}
+        <tr>
+          <td>
+            {% if s.photo_path %}
+            <img src="{{ url_for('static', filename=s.photo_path) }}" class="student-thumb"/>
+            {% else %}
+            <div class="student-thumb-placeholder">{{ s.full_name[0] }}</div>
+            {% endif %}
+          </td>
+          <td><code class="roll-no">{{ s.roll_no }}</code></td>
+          <td><strong>{{ s.full_name }}</strong></td>
+          <td><span class="class-badge">{{ s.class_name }}</span></td>
+          <td>{{ s.student_mobile }}</td>
+          <td>{{ s.father_mobile }}</td>
+          <td>
+            {% if s.face_encoding %}
+            <span class="badge badge-green">✓ CNN Enrolled</span>
+            {% else %}
+            <span class="badge badge-red">✗ No Face Data</span>
+            {% endif %}
+          </td>
+          <td class="action-cell">
+            <a href="{{ url_for('admin.edit_student', student_id=s.id) }}" class="btn btn-xs">✏ Edit</a>
+            <form method="POST" action="{{ url_for('admin.delete_student', student_id=s.id) }}" style="display:inline"
+                  onsubmit="return confirm('Remove {{ s.full_name }}?')">
+              <button type="submit" class="btn btn-xs btn-danger">✕ Remove</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="8" class="empty-row">
+            {% if q %}No students matching "{{ q }}".{% else %}No students registered. <a href="{{ url_for('admin.add_student') }}">Add your first student →</a>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

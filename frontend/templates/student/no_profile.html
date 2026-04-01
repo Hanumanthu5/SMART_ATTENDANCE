@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Profile Not Found — AttendAI{% endblock %}
+{% block content %}
+<div class="empty-state">
+  <div class="empty-icon">🎓</div>
+  <h2>Student Profile Not Linked</h2>
+  <p>Your login account has not been linked to a student profile yet.<br/>
+  Please contact your administrator.</p>
+  <a href="{{ url_for('auth.logout') }}" class="btn btn-primary">Sign Out</a>
+</div>
+{% endblock %}
